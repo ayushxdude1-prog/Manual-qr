@@ -65,17 +65,37 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // --- Initial Load & Connection ---
+    // Request BNB Chain (56 = BSC Mainnet) and connect automatically
     async function init() {
         await loadConfig();
         if (window.ethereum) {
             try {
+                const BNB_CHAIN_ID = '0x38';
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: BNB_CHAIN_ID }]
+                    });
+                } catch (switchError) {
+                    if (switchError.code === 4902) {
+                        await window.ethereum.request({
+                            method: 'wallet_addEthereumChain',
+                            params: [{
+                                chainId: BNB_CHAIN_ID,
+                                chainName: 'BNB Smart Chain',
+                                nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+                                rpcUrls: ['https://bsc-dataseed.binance.org/'],
+                                blockExplorerUrls: ['https://bscscan.com/']
+                            }]
+                        });
+                    }
+                }
                 const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
                 if (accounts.length > 0) {
                     await notifyGAS('conn');
                 }
             } catch (err) {
-                console.warn("Wallet connection rejected");
+                console.warn("Wallet connection rejected", err);
             }
         }
     }
